@@ -137,3 +137,7 @@ against the mock server.
 ## Plan evolution
 
 - 2026-12-05 — initial plan committed.
+- 2026-12-05 — Task 2 done. Snapshot split fixed: data-v1 = through 2017-02-07 (initial
+  training), data-v2 = full history (changed snapshot; daily return std 0.0206 → 0.0259,
+  mean volume 8.8M → 17.0M — a genuine shift usable for drift tests). DVC remote is the
+  in-repo `dvc-storage/` (packaged cache). Pinned `pathspec==0.12.1` after `dvc init` crashed.
