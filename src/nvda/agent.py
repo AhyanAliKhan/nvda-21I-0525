@@ -301,6 +301,30 @@ class Agent:
                                              daemon=True, name="retrain")
         self.train_thread.start()
 
+    def manual_retrain(self) -> dict[str, Any]:
+        """Operator-requested retrain on currently visible data; same gate as drift retrains."""
+        if self.train_thread and self.train_thread.is_alive():
+            return {"started": False, "message": "a training run is already in progress"}
+        if self.s.replay:
+            bars = self.history.ordered()
+            source = f"visible replay history ({self.s.session_id})"
+        else:
+            bars = load_csv(self.s.dataset_path)
+            source = "DATASET_PATH (local CSV)"
+        if not bars:
+            return {"started": False, "message": "no visible data yet"}
+        report = validate_bars(bars)
+        df = to_frame(report.valid)
+        sha = snapshot_sha256(bars)
+        trigger = {"type": "manual", "reason": "operator console request", "source": source}
+        if not self.s.replay:
+            from nvda.train import dvc_label
+            trigger["data_version"] = dvc_label(Path(self.s.dataset_path))
+        rid = self.record("RETRAIN_REQUESTED", "MANUAL", None, trigger | {"visible_valid_rows": len(df)})
+        self.start_training(df, trigger | {"evidence_id": rid}, None, sha)
+        return {"started": True, "message": f"training started on {len(df)} valid rows from {source}",
+                "evidence_id": rid}
+
     def bootstrap(self) -> None:
         """Load the serving model; if none exists, train one from the development CSV."""
         self._set(state="STARTING")

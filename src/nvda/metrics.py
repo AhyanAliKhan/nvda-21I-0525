@@ -61,12 +61,21 @@ class Metrics:
         self.drift.set(0)
 
     def bind(self, agent: "Agent") -> None:
-        """Seed counters from durable state (they survive restarts) and add scrape-time gauges."""
+        """Seed counters from durable state (they survive restarts) and add scrape-time gauges.
+
+        Called again when the console replaces the agent (remote connect/disconnect): the
+        collector is re-pointed and counters are not seeded twice (they stay monotonic).
+        """
+        self.drift.set(1 if agent.status.get("drift_detected") else 0)
+        collector = getattr(self, "_collector", None)
+        if collector is not None:
+            collector.agent = agent
+            return
         for sub in agent.state.get("submissions", {}).values():
             if sub.get("status") == "ACCEPTED":
                 self.predictions.labels(status=sub["payload"]["status"]).inc()
-        self.drift.set(1 if agent.status.get("drift_detected") else 0)
-        self.registry.register(_AgentCollector(agent))
+        self._collector = _AgentCollector(agent)
+        self.registry.register(self._collector)
 
 
 class _AgentCollector:
