@@ -60,6 +60,36 @@ Switching mode is a configuration change only. Edit `.env`, then run `docker com
 | `GET /agent/status` | Phase, last action, serving model, drift statistic and threshold, matured-label statistics, pending evidence |
 | `GET /metrics` | Prometheus metrics: the six required ones plus agent, drift and model gauges |
 
+### Operator console and remote machine connection
+
+Open `http://<host>:8000/` to use the console:
+
+- **Status cards:** mode, agent state, serving model, drift, last event and probability.
+- **Connect remote machine popup:**
+  1. Paste the API base URL of your machine (it must serve `/v1/session` and `/v1/bars`).
+  2. Paste the API key, if one is required.
+  3. Optionally enter the session ID. If you leave it empty, it is taken from the remote `/v1/session`.
+  4. Enter the console access key.
+  5. Click **Test connection**. The cloud server calls your machine and reports **Connected** or
+     **Failed** with the reason: authentication, 404, unreachable or session mismatch.
+  6. Click **Connect**. The running agent switches to replay against your machine without a
+     container restart.
+- **After connecting:** the agent fetches, validates, checks drift, predicts or abstains,
+  submits and sends evidence. The connection survives restarts. **Disconnect** returns to the
+  `.env` configuration.
+- **Data quality, data drift and training panels:**
+  - The data-quality and drift demos run the frozen validation and CUSUM code on the dev data,
+    with and without an injected shift. They change no state.
+  - **Retrain now** runs TRAIN → QUALITY_CHECK → PROMOTE/REJECT.
+  - The panels list the models and the recent lifecycle decisions.
+- **Safety:**
+  - Connection changes and retraining require `CONSOLE_ACCESS_KEY` from `.env`.
+  - URLs that resolve to loopback, private or link-local addresses (including EC2 metadata) are
+    refused. `localhost` cannot work, because the cloud server cannot reach your localhost.
+  - For a laptop, expose the API with a public tunnel (for example `ngrok http 9000`) and paste
+    the `https://…` URL it gives.
+  - The token is never shown again and is kept only in a 0600 file on the evidence volume.
+
 ## Test
 
 ```bash
@@ -67,7 +97,7 @@ make test                          # locally (Python 3.12 venv: make install)
 docker compose exec app make test  # inside the deployment
 ```
 
-The suite has 72 pytest tests and runs in about 40–60 s. The tests cover:
+The suite has 92 pytest tests and runs in about 1.5 minutes. The tests cover:
 
 - data-quality rules;
 - date and label leakage;
@@ -75,7 +105,8 @@ The suite has 72 pytest tests and runs in about 40–60 s. The tests cover:
 - duplicate and idempotent submissions and 409 handling;
 - promotion, rejection, hash-check fallback and blocked training;
 - drift and bias statistics;
-- a full agent replay against the mock, with faults and a restart.
+- a full agent replay against the mock, with faults and a restart;
+- the operator console: URL safety, access key, a real connect against the mock, restart resume and the demos.
 
 The tests run on deterministic synthetic data, plus checks on the real CSV that run when it has been pulled. CI
 runs them on every push.
