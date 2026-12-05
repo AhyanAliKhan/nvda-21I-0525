@@ -112,6 +112,8 @@ class Agent:
             "last_receipt_id": None, "mode": settings.data_mode, "phase": None,
             "session_id": self.session_key, "training": False, "last_error": None,
             "events_processed": len(self.state.get("events_processed", [])), "updated_utc": utc_iso(),
+            "drift_statistic": None, "matured_predictions": None, "matured_model_brier": None,
+            "matured_baseline_brier": None,
         }
 
     # ================================================================== status / model
@@ -324,7 +326,9 @@ class Agent:
         ev_id = self.record("DRIFT_CHECK", "DETECTED" if detected else dd["status"] if dd["status"] != "OK" else "OK",
                             event_id, details)
         self.state.update(lambda d: d.__setitem__("drift_detected", detected))
-        self._set(drift_detected=detected)
+        self._set(drift_detected=detected, drift_statistic=dd.get("statistic"),
+                  matured_predictions=pd_.get("matured"), matured_model_brier=pd_.get("model_brier"),
+                  matured_baseline_brier=pd_.get("baseline_brier"))
         self.hooks.drift(detected)
         if actionable:
             trigger = {"type": "drift", "evidence_id": ev_id, "drifted_signals": dd.get("drifted_signals"),
@@ -578,6 +582,8 @@ class Agent:
                 newly = self.settle_labels()
                 matured = [x for x in self.state.get("ledger", {}).values() if x.get("y") is not None]
                 perf = performance_drift(sorted(matured, key=lambda e: e["as_of"]))
+                self._set(matured_predictions=perf.get("matured"), matured_model_brier=perf.get("model_brier"),
+                          matured_baseline_brier=perf.get("baseline_brier"))
                 self.record("FETCH", "OK", None, {"kind": "final", "rows": len(bars), "archive": archive,
                                                   "data_sha256": snapshot_sha256(bars)})
                 self.record("VALIDATE", "PASS" if merge["report"].ok else "FAIL", None,

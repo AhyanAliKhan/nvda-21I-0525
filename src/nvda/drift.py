@@ -113,12 +113,16 @@ def performance_drift(matured: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(m)
     base = {"method": "paired_brier_z + mean_error_z", "matured": n, "min_matured": policy.PERF_MIN_MATURED,
             "perf_z_threshold": policy.PERF_Z, "bias_z_threshold": policy.BIAS_Z}
-    if n < policy.PERF_MIN_MATURED:
+    if n == 0:
         return base | {"status": "INSUFFICIENT_LABELS", "detected": False, "perf_detected": False,
                        "bias_detected": False}
     p = np.array([x["probability_up"] for x in m], float)
     b = np.array([x["baseline_p"] for x in m], float)
     y = np.array([x["y"] for x in m], float)
+    if n < policy.PERF_MIN_MATURED:   # report the scores, but no verdict on too few labels
+        return base | {"status": "INSUFFICIENT_LABELS", "detected": False, "perf_detected": False,
+                       "bias_detected": False, "model_brier": round(float(np.mean((p - y) ** 2)), 6),
+                       "baseline_brier": round(float(np.mean((b - y) ** 2)), 6)}
     d = (p - y) ** 2 - (b - y) ** 2                       # >0 = model worse than baseline
     se_d = float(d.std(ddof=1) / math.sqrt(n)) if n > 1 else float("inf")
     perf_z = float(d.mean() / se_d) if se_d > 0 else 0.0
