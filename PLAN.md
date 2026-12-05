@@ -170,3 +170,8 @@ against the mock server.
   data-quality and drift alerts to Slack. `make test` and `make train` ran inside the container.
   Persistence across `down`/`up` was verified. Two bugs were found and fixed: slow offline
   model reload, and wrong MLflow data_version labels.
+- 2026-12-05 — Task 8 done. GitHub Actions runs pytest on the DVC-materialized data, validates
+  compose, smoke-tests the built container (including `make test` inside it) and publishes
+  `ghcr.io/ahyanalikhan/nvda-21i-0525` with `sha-*`, `latest` and semver tags through
+  `GITHUB_TOKEN`. The package is public. The first run warned about the Node 20 runtime, so the
+  actions were moved to their Node 24 majors; the second run had no warnings.
