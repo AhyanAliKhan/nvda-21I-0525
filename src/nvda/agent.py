@@ -135,6 +135,14 @@ class Agent:
             self.status["model_version"] = self.manifest["model_version"] if self.manifest else None
         self.hooks.model_loaded(self.status["model_version"])
 
+    def maybe_reload(self) -> None:
+        """Pick up a model promoted outside this process (e.g. `make train`) or a fallback."""
+        cur = self.registry.current()
+        if (cur or {}).get("model_version") != self.model_version and not self.status.get("training"):
+            old = self.model_version
+            self.reload_model()
+            log.info("serving model reloaded: %s -> %s", old, self.model_version)
+
     @property
     def model_version(self) -> str | None:
         return self.manifest["model_version"] if self.manifest else None
@@ -612,6 +620,7 @@ class Agent:
                     continue
                 sess = resp.body
                 wait = float(sess.get("poll_seconds") or self.s.poll_seconds)
+                self.maybe_reload()
                 if sess.get("session_id") != self.s.session_id:
                     self._set(state="ERROR", last_error="session_id mismatch")
                     self.stop_event.wait(wait)
@@ -675,7 +684,9 @@ class Agent:
         while not self.stop_event.is_set():
             try:
                 mtime = Path(self.s.dataset_path).stat().st_mtime
-                if mtime != last_mtime:
+                reloaded_from = self.model_version
+                self.maybe_reload()
+                if mtime != last_mtime or self.model_version != reloaded_from:
                     self.offline_cycle()
                     last_mtime = mtime
             except Exception as exc:

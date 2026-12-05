@@ -1,9 +1,13 @@
 """Train -> quality gate -> promote/reject, with MLflow lineage.
 
-    python -m nvda.train [--data PATH] [--data-version LABEL] [--export evidence/model_manifest.json]
+    python -m nvda.train [--source auto|csv|replay] [--data PATH] [--data-version LABEL] [--export PATH]
 
-Uses DATASET_PATH (offline/development) by default. In replay, the agent calls
-train_and_gate() directly on the currently visible validated data instead.
+`make train` runs this. Data source (--source auto):
+  - DATA_MODE=offline: the development CSV at DATASET_PATH;
+  - DATA_MODE=replay: the currently visible validated replay history of SESSION_ID
+    (EVIDENCE_PATH/state/history_<session>.json), never an external source.
+The manifest is exported to EVIDENCE_PATH/model_manifest.json unless --export is given.
+A promoted model is picked up by the running agent at its next poll.
 """
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ from pathlib import Path
 from nvda.config import load_settings
 from nvda.data import load_csv, snapshot_sha256, to_frame, validate_bars
 from nvda.model import Registry, train_and_gate
+from nvda.store import HistoryStore
 
 
 def dvc_label(data_path: Path) -> str:
@@ -49,6 +54,7 @@ def export_manifest(registry: Registry, out: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="nvda.train")
+    ap.add_argument("--source", choices=("auto", "csv", "replay"), default="auto")
     ap.add_argument("--data", default=None, help="CSV path (default: DATASET_PATH)")
     ap.add_argument("--data-version", default=None)
     ap.add_argument("--family", default=None, help="force a candidate family (development tests only)")
@@ -56,8 +62,18 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     s = load_settings()
-    data_path = Path(args.data) if args.data else s.dataset_path
-    bars = load_csv(data_path)
+    source = args.source if args.source != "auto" else ("replay" if s.replay and not args.data else "csv")
+    if source == "replay":
+        bars = HistoryStore(s.evidence_path, s.session_id).ordered()
+        if not bars:
+            print("no visible replay history yet (warm-up not fetched); nothing to train on")
+            return 1
+        data_path = Path(f"replay-history:{s.session_id}")
+        default_version = f"replay:{s.session_id}:visible-through-{bars[-1]['date']}"
+    else:
+        data_path = Path(args.data) if args.data else s.dataset_path
+        bars = load_csv(data_path)
+        default_version = dvc_label(data_path)
     report = validate_bars(bars)
     if report.n_invalid:
         print(f"WARNING: {report.n_invalid} invalid rows excluded: {report.summary()['invalid_examples']}")
@@ -67,8 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     outcome = train_and_gate(
         df, registry,
         data_sha256=snapshot_sha256(bars),
-        data_version=args.data_version or dvc_label(data_path),
-        trigger={"type": "manual", "command": "make train", "data_path": str(data_path)},
+        data_version=args.data_version or default_version,
+        trigger={"type": "manual", "command": "make train", "source": source, "data_path": data_path.as_posix()},
         family_override=args.family,
         mlflow_uri=s.mlflow_tracking_uri,
     )
@@ -83,8 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         "incumbent_brier": (vm.get("incumbent") or {}).get("brier"),
         "mlflow_run_id": outcome.mlflow_run_id,
     }, indent=2))
-    if args.export:
-        export_manifest(registry, Path(args.export))
+    export_manifest(registry, Path(args.export) if args.export else s.evidence_path / "model_manifest.json")
     return 0 if outcome.decision in ("promoted", "rejected") else 1
 
 
