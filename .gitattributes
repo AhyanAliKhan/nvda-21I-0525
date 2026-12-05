@@ -1,0 +1,5 @@
+# Force LF everywhere so scripts and configs behave the same in Docker/Linux and on Windows
+* text=auto eol=lf
+*.png binary
+*.pkl binary
+*.joblib binary
