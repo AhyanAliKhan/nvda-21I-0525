@@ -155,3 +155,7 @@ against the mock server.
   in-sample. Fixed so the incumbent is compared only on rows it never saw. Abstention
   policy: INVALID_DATA applies only when the as_of bar itself is unusable. Gaps earlier in
   the lookback do not cause an abstention, so clean events stay covered.
+- 2026-12-05 — Task 5 done. FastAPI service starts the agent on startup; metrics use a
+  per-app registry (keeps tests independent) with label values pre-initialized and the
+  accepted-prediction counter re-seeded from durable state after restarts. Matured Brier is
+  now reported from the first matured label (seen null in an API replay with 8 matured).
