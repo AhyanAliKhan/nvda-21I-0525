@@ -167,8 +167,14 @@ def quality_gate(
     inc_p: np.ndarray | None,
     n_train_rows: int,
     roundtrip_ok: bool,
+    inc_mask: np.ndarray | None = None,
+    inc_note: str | None = None,
 ) -> GateResult:
-    """Frozen promotion criteria (see policy.py / DECISIONS.md). All checks must pass."""
+    """Frozen promotion criteria (see policy.py / DECISIONS.md). All checks must pass.
+
+    The incumbent is compared only on holdout rows it was not trained on (`inc_mask`);
+    scoring it on its own training rows would unfairly favour it.
+    """
     checks: list[dict[str, Any]] = []
 
     def add(name: str, passed: bool, value: Any, threshold: Any) -> None:
@@ -187,12 +193,14 @@ def quality_gate(
             {"candidate": round(cb, 6), "baseline": round(bb, 6)},
             f"candidate <= baseline x {policy.GATE_MAX_BRIER_VS_BASELINE}")
         if inc_p is not None:
-            ib = float(brier_score_loss(holdout_y, inc_p))
-            add("brier_vs_incumbent", cb <= ib + policy.GATE_MAX_BRIER_VS_INCUMBENT,
-                {"candidate": round(cb, 6), "incumbent": round(ib, 6)},
-                f"candidate <= incumbent + {policy.GATE_MAX_BRIER_VS_INCUMBENT}")
+            m = np.ones(len(holdout_y), bool) if inc_mask is None else inc_mask
+            ib = float(brier_score_loss(holdout_y[m], inc_p[m]))
+            cbm = float(brier_score_loss(holdout_y[m], cand_p[m]))
+            add("brier_vs_incumbent", cbm <= ib + policy.GATE_MAX_BRIER_VS_INCUMBENT,
+                {"candidate": round(cbm, 6), "incumbent": round(ib, 6), "rows": int(m.sum())},
+                f"candidate <= incumbent + {policy.GATE_MAX_BRIER_VS_INCUMBENT} on incumbent out-of-sample rows")
         else:
-            add("brier_vs_incumbent", True, "no incumbent (bootstrap)", "n/a")
+            add("brier_vs_incumbent", True, inc_note or "no incumbent (bootstrap)", "n/a")
     return GateResult(passed=all(c["passed"] for c in checks), checks=checks)
 
 
@@ -348,10 +356,16 @@ def train_and_gate(
     hold_X, hold_y = ds.X.iloc[split:], ds.y.iloc[split:].to_numpy()
     cand_p = _proba(eval_est, hold_X)
     base_p = baseline_probs(ds.y, split, n)
-    inc_p = None
+    inc_p, inc_mask, inc_note = None, None, None
     loaded = registry.load_current()
     if loaded:
-        inc_p = loaded[0].predict_proba(hold_X)
+        # incumbent row t is out-of-sample iff its label (close t+1) was not fitted: t >= trained_through
+        oos = (ds.dates.iloc[split:] >= loaded[1]["trained_through"]).to_numpy()
+        if oos.sum() >= policy.GATE_MIN_INCUMBENT_OOS:
+            inc_p, inc_mask = loaded[0].predict_proba(hold_X), oos
+        else:
+            inc_note = (f"incumbent {loaded[1]['model_version']} has {int(oos.sum())} out-of-sample holdout rows "
+                        f"(< {policy.GATE_MIN_INCUMBENT_OOS}); comparison not assessable, baseline check applies")
 
     # 2) deployable model: refit on every labeled row (most recent regime included)
     version = registry.next_version()
@@ -362,7 +376,7 @@ def train_and_gate(
     reloaded = load_bundle(path)
     roundtrip = bool(np.allclose(reloaded.predict_proba(hold_X), final.predict_proba(hold_X)))
 
-    gate = quality_gate(hold_y, cand_p, base_p, inc_p, split, roundtrip)
+    gate = quality_gate(hold_y, cand_p, base_p, inc_p, split, roundtrip, inc_mask, inc_note)
     cm, bm = metrics(hold_y, cand_p), metrics(hold_y, base_p)
     manifest = {
         "model_version": version,
@@ -378,7 +392,7 @@ def train_and_gate(
         "holdout": {"rows": policy.HOLDOUT_SIZE, "first_date": str(ds.dates.iloc[split]),
                     "last_date": str(ds.dates.iloc[-1])},
         "validation_metrics": {"candidate": cm, "baseline": bm,
-                               "incumbent": metrics(hold_y, inc_p) if inc_p is not None else None,
+                               "incumbent": metrics(hold_y[inc_mask], inc_p[inc_mask]) if inc_p is not None else None,
                                "brier_skill_vs_baseline": 1 - cm["brier"] / bm["brier"] if bm["brier"] else None},
         "selection": selection,
         "gate": gate.to_dict(),

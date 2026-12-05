@@ -26,6 +26,7 @@ RANDOM_SEED = 42
 GATE_MAX_BRIER_VS_BASELINE = 1.01   # holdout Brier <= 1.01 x baseline holdout Brier
 GATE_MAX_BRIER_VS_INCUMBENT = 0.005 # holdout Brier <= incumbent holdout Brier + 0.005
 GATE_MAX_ABS_LOGIT = 3.0            # no holdout probability beyond ~[0.047, 0.953] (overconfidence)
+GATE_MIN_INCUMBENT_OOS = 30         # incumbent compared only on holdout rows it never saw (>= 30)
 
 # --------------------------------------------------------------------------- drift / bias
 # Data drift: two-sided CUSUM on standardized daily signals (calibrated on the development
