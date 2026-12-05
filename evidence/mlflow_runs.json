@@ -1,0 +1,107 @@
+[
+  {
+    "run_id": "8141537b6cb64f5983dc2719b7c16f7e",
+    "run_name": "nvda-v1",
+    "start_time_ms": 1796451095493,
+    "status": "FINISHED",
+    "params": {
+      "data_version": "data-v1 (dvc-md5:41d3fbba2def36ad6d636518432a9d82)",
+      "family": "rf_depth3",
+      "features": "ret_1,ret_2,ret_3,ret_5,ret_10,vol_5,vol_20,vol_ratio,range_pct,body_pct,gap,dist_ma10,dist_ma20,volume_z20",
+      "holdout_rows": "120",
+      "trained_through": "2017-02-07",
+      "train_rows": "986"
+    },
+    "metrics": {
+      "brier_skill_vs_baseline": 0.03911400798950149,
+      "holdout_baseline_accuracy": 0.5,
+      "holdout_baseline_balanced_accuracy": 0.46969696969696967,
+      "holdout_baseline_brier": 0.255650462962963,
+      "holdout_baseline_log_loss": 0.7048259808000907,
+      "holdout_baseline_mean_p": 0.5606944444444444,
+      "holdout_baseline_n": 120.0,
+      "holdout_baseline_roc_auc": 0.4374298540965208,
+      "holdout_baseline_up_rate": 0.55,
+      "holdout_candidate_accuracy": 0.5333333333333333,
+      "holdout_candidate_balanced_accuracy": 0.48484848484848486,
+      "holdout_candidate_brier": 0.24565094871210993,
+      "holdout_candidate_log_loss": 0.68432475692202,
+      "holdout_candidate_mean_p": 0.557660813010514,
+      "holdout_candidate_n": 120.0,
+      "holdout_candidate_roc_auc": 0.5474186307519642,
+      "holdout_candidate_up_rate": 0.55,
+      "selection_brier_logreg_c0.001": 0.24787365804370845,
+      "selection_brier_logreg_c0.003": 0.24899432026225413,
+      "selection_brier_logreg_c0.01": 0.25177481923955775,
+      "selection_brier_rf_depth3": 0.24778363380375582
+    },
+    "tags": {
+      "data_sha256": "caf7b14a6b452542791968866b3df28db4b16e582e29d2b844c8854b5a45afd8",
+      "data_version": "data-v1 (dvc-md5:41d3fbba2def36ad6d636518432a9d82)",
+      "deployment_status": "promoted",
+      "gate_passed": "True",
+      "incumbent_version": "None",
+      "label_cutoff": "2017-02-07",
+      "model_sha256": "3a34e82a1519527506093d0b5d555634ae2eb82b0816e19890711fa79f7b655a",
+      "model_version": "nvda-v1",
+      "trigger": "{\"type\": \"manual\", \"command\": \"make train\", \"data_path\": \"data\\\\nvda.csv\"}"
+    },
+    "artifacts": [
+      "manifest.json",
+      "model"
+    ]
+  },
+  {
+    "run_id": "d3dbd0b596d44093b00656f067ba60b7",
+    "run_name": "nvda-v2",
+    "start_time_ms": 1796451173103,
+    "status": "FINISHED",
+    "params": {
+      "data_version": "data-v2 (dvc-md5:42b763422347afac23e5491c4f9b03a7)",
+      "family": "logreg_c0.003",
+      "features": "ret_1,ret_2,ret_3,ret_5,ret_10,vol_5,vol_20,vol_ratio,range_pct,body_pct,gap,dist_ma10,dist_ma20,volume_z20",
+      "holdout_rows": "120",
+      "trained_through": "2018-02-07",
+      "train_rows": "1238"
+    },
+    "metrics": {
+      "brier_skill_vs_baseline": 0.01970892882732167,
+      "holdout_baseline_accuracy": 0.5666666666666667,
+      "holdout_baseline_balanced_accuracy": 0.4857142857142857,
+      "holdout_baseline_brier": 0.24829861111111112,
+      "holdout_baseline_log_loss": 0.6898998351297685,
+      "holdout_baseline_mean_p": 0.5645833333333332,
+      "holdout_baseline_n": 120.0,
+      "holdout_baseline_roc_auc": 0.42728571428571427,
+      "holdout_baseline_up_rate": 0.5833333333333334,
+      "holdout_candidate_accuracy": 0.5916666666666667,
+      "holdout_candidate_balanced_accuracy": 0.51,
+      "holdout_candidate_brier": 0.2434049114567994,
+      "holdout_candidate_log_loss": 0.6798357990417426,
+      "holdout_candidate_mean_p": 0.5405606089789221,
+      "holdout_candidate_n": 120.0,
+      "holdout_candidate_roc_auc": 0.5314285714285714,
+      "holdout_candidate_up_rate": 0.5833333333333334,
+      "holdout_incumbent_brier": 0.24423873291451015,
+      "selection_brier_logreg_c0.001": 0.24639623180237943,
+      "selection_brier_logreg_c0.003": 0.24629314790297457,
+      "selection_brier_logreg_c0.01": 0.24656212856416526,
+      "selection_brier_rf_depth3": 0.24874629465553474
+    },
+    "tags": {
+      "data_sha256": "6037638e0fd9636d2809a520d7210c8c74c55f47d76f0d87f249b85ff44acbd8",
+      "data_version": "data-v2 (dvc-md5:42b763422347afac23e5491c4f9b03a7)",
+      "deployment_status": "promoted",
+      "gate_passed": "True",
+      "incumbent_version": "nvda-v1",
+      "label_cutoff": "2018-02-07",
+      "model_sha256": "f0ef9cb97287a355b009ea1d2fb0f9a6399d9fd9bd85dd405e5dc61c4e219c42",
+      "model_version": "nvda-v2",
+      "trigger": "{\"type\": \"manual\", \"command\": \"make train\", \"data_path\": \"data\\\\nvda.csv\"}"
+    },
+    "artifacts": [
+      "manifest.json",
+      "model"
+    ]
+  }
+]
