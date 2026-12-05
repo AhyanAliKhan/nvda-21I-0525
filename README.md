@@ -9,6 +9,25 @@ retrains automatically, and promotes a new model only through a fixed quality ga
 > Simulated research service only. It is not investment advice, does not trade, and gives no
 > guarantee of returns.
 
+## Live deployment (AWS EC2, ap-southeast-2)
+
+| What | Link |
+|---|---|
+| **Operator console** (connect a remote machine, data quality, drift and retraining demos) | **http://3.25.118.60:8000/** |
+| Health / readiness | http://3.25.118.60:8000/health · http://3.25.118.60:8000/ready |
+| Latest prediction | http://3.25.118.60:8000/prediction/latest |
+| Agent status | http://3.25.118.60:8000/agent/status |
+| Prometheus metrics | http://3.25.118.60:8000/metrics |
+| Interactive API docs | http://3.25.118.60:8000/docs |
+| Grafana dashboard (anonymous view) | http://3.25.118.60:3000 |
+
+The same server is also reachable at `ec2-3-25-118-60.ap-southeast-2.compute.amazonaws.com`.
+To connect your own machine, open the console, click **Connect remote machine**, paste your
+public API base URL (without `/v1`), your API key and the console access key (given by the
+owner), then click **Test connection** and **Connect**. Deployment details:
+[evidence/aws_deployment.md](evidence/aws_deployment.md) and
+[evidence/remote_console.md](evidence/remote_console.md).
+
 | Document | Content |
 |---|---|
 | [PLAN.md](PLAN.md) | Initial plan and its evolution |
