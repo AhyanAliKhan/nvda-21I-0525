@@ -164,3 +164,9 @@ against the mock server.
   (overconfident) training run. The tests found a real bug: the paired Brier z-test returned 0
   on a zero-variance loss gap. `make train` now trains on visible replay history in replay
   mode, and the agent reloads any model promoted outside its process.
+- 2026-12-05 — Task 7 done. The image rebuilds the dataset from the packaged DVC cache with an
+  md5 check, so no DVC is needed at deploy time. The Slack webhook reaches only Alertmanager,
+  through a 0600 `api_url_file`. A compose replay against the dev mock delivered real
+  data-quality and drift alerts to Slack. `make test` and `make train` ran inside the container.
+  Persistence across `down`/`up` was verified. Two bugs were found and fixed: slow offline
+  model reload, and wrong MLflow data_version labels.
