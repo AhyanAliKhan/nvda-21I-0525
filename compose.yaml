@@ -1,0 +1,133 @@
+# NVDA Market Intelligence (21I-0525)
+#   docker compose up --build -d                 offline or replay, chosen by DATA_MODE in .env
+#   docker compose --profile dev up --build -d   adds the local mock of the instructor API
+# Values come from the private .env (see .env.example). `docker compose down` keeps named volumes.
+name: nvda-21i-0525
+
+services:
+  app:
+    build: .
+    image: ghcr.io/ahyanalikhan/nvda-21i-0525:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Only the variables the service needs: the Slack webhook is never given to the app.
+    environment:
+      ROLL_NO: ${ROLL_NO:?ROLL_NO must be set in .env}
+      DATA_MODE: ${DATA_MODE:-offline}
+      DATASET_PATH: ${DATASET_PATH:-/data/nvda.csv}
+      MARKET_API_URL: ${MARKET_API_URL:-}
+      MARKET_API_TOKEN: ${MARKET_API_TOKEN:-}
+      SESSION_ID: ${SESSION_ID:-}
+      POLL_SECONDS: ${POLL_SECONDS:-5}
+      BARS_LIMIT: ${BARS_LIMIT:-750}
+      EVIDENCE_PATH: /evidence
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "8000:8000"
+    volumes:
+      - evidence:/evidence
+    depends_on:
+      mlflow:
+        condition: service_started
+    networks: [nvda]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.22.0
+    restart: unless-stopped
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow:/mlflow
+    networks: [nvda]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    networks: [nvda]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    # The webhook is a runtime secret: written to a private file inside the container at start
+    # (api_url_file), never stored in the repository or in alertmanager.yml.
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        umask 077 && printf '%s' "$$SLACK_WEBHOOK_URL" > /alertmanager/slack_webhook_url &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml
+        --storage.path=/alertmanager --web.external-url=http://localhost:9093
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager:/alertmanager
+    networks: [nvda]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nvda.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    depends_on: [prometheus]
+    networks: [nvda]
+
+  # Development only: student-built mock of the instructor API (never used in graded replay).
+  mock-market:
+    image: ghcr.io/ahyanalikhan/nvda-21i-0525:${IMAGE_TAG:-latest}
+    profiles: [dev]
+    command: ["python", "-m", "nvda.mock_server"]
+    environment:
+      MOCK_DATASET: /data/nvda.csv
+      MOCK_TOKEN: dev-token
+      MOCK_SESSION_ID: mock-01
+      MOCK_ROLL_NO: ${ROLL_NO:-21I-0525}
+      MOCK_WARMUP_ROWS: ${MOCK_WARMUP_ROWS:-1200}
+      MOCK_EVENTS: ${MOCK_EVENTS:-30}
+      MOCK_WINDOW_SECONDS: ${MOCK_WINDOW_SECONDS:-60}
+      MOCK_WAIT_SECONDS: ${MOCK_WAIT_SECONDS:-20}
+      MOCK_GAP_SECONDS: ${MOCK_GAP_SECONDS:-5}
+      MOCK_POLL_SECONDS: ${MOCK_POLL_SECONDS:-2}
+      MOCK_MALFORMED: ${MOCK_MALFORMED:-5:null_close,12:negative_volume}
+      MOCK_DRIFT_FROM: ${MOCK_DRIFT_FROM:-15}
+      MOCK_DRIFT_VOL: ${MOCK_DRIFT_VOL:-2.5}
+      MOCK_DRIFT_VOLUME: ${MOCK_DRIFT_VOLUME:-3}
+      MOCK_FAIL_RATE: ${MOCK_FAIL_RATE:-0.05}
+    ports:
+      - "9000:9000"
+    networks: [nvda]
+
+networks:
+  nvda: {}
+
+volumes:
+  evidence: {}
+  mlflow: {}
+  prometheus: {}
+  alertmanager: {}
+  grafana: {}
