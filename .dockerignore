@@ -1,0 +1,17 @@
+.git
+.env
+*.pem
+*.key
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+runtime
+mlruns
+mlartifacts
+data/*.csv
+evidence/mock_replay
+evidence/runtime
+.dvc/cache
+.dvc/tmp
+.github
