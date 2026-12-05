@@ -141,3 +141,7 @@ against the mock server.
   training), data-v2 = full history (changed snapshot; daily return std 0.0206 → 0.0259,
   mean volume 8.8M → 17.0M — a genuine shift usable for drift tests). DVC remote is the
   in-repo `dvc-storage/` (packaged cache). Pinned `pathspec==0.12.1` after `dvc init` crashed.
+- 2026-12-05 — Task 3 done. Experiment changed the model plan: HistGradientBoosting and
+  recency weighting dropped (no gain); candidate set = LogReg C∈{0.001,0.003,0.01} + RF
+  depth 3, chosen per run by walk-forward Brier. Gate tolerances sized to holdout noise.
+  Results: nvda-v1 (data-v1) promoted, nvda-v2 (data-v2) promoted over nvda-v1.
