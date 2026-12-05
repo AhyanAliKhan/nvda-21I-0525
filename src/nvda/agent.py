@@ -692,7 +692,7 @@ class Agent:
             except Exception as exc:
                 self._set(state="ERROR", last_error=f"{type(exc).__name__}: {exc}"[:200])
                 log.exception("offline cycle error")
-            self.stop_event.wait(max(self.s.poll_seconds, 30))
+            self.stop_event.wait(self.s.poll_seconds)  # cheap: re-decides only on data or model change
 
     def run(self) -> None:
         (self.run_replay if self.s.replay else self.run_offline)()
