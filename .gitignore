@@ -1,0 +1,30 @@
+# Secrets — never commit
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Data is versioned with DVC, not Git
+/data/*.csv
+!/data/.gitkeep
+
+# Local runtime state (persistent volumes in Compose)
+/runtime/
+/mlruns/
+/mlartifacts/
+/evidence/runtime/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
