@@ -19,6 +19,25 @@
       "version": "data-v1",
       "note": "initial training snapshot: history through 2017-02-07",
       "dvc_file": "data/nvda.csv.dvc"
+    },
+    {
+      "path": "data/nvda.csv",
+      "rows": 1259,
+      "first_date": "2013-02-08",
+      "last_date": "2018-02-07",
+      "labeled_rows": 1258,
+      "up_fraction": 0.5405,
+      "validation": {
+        "valid_rows": 1259,
+        "invalid_rows": 0,
+        "duplicate_dates": []
+      },
+      "file_sha256": "7d6111d0d9ec78b6b310038e1a65dd78ac76769dde5d3c96e46cdef531e17d48",
+      "canonical_sha256": "6037638e0fd9636d2809a520d7210c8c74c55f47d76f0d87f249b85ff44acbd8",
+      "dvc_md5": "42b763422347afac23e5491c4f9b03a7",
+      "version": "data-v2",
+      "note": "changed snapshot: full history through 2018-02-07 (adds 252 sessions)",
+      "dvc_file": "data/nvda.csv.dvc"
     }
   ]
 }
