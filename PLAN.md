@@ -183,3 +183,7 @@ against the mock server.
   `make test` (72 passed) and `make train` (promoted) on the host, Prometheus targets up,
   and a Slack alert delivered from EC2. The owner's rotating public IP is handled with
   `deploy/aws/allow_my_ip.ps1`.
+- 2026-12-05 — Task 10 done. DECISIONS.md, full README, submission.json, challenge.md template,
+  evidence index and screenshots. The Slack screenshot was cropped to remove other workspace
+  members. Claims in the documents were checked against code and evidence before committing.
+  Release `v1.0.0` is tagged so CI publishes semver images.
