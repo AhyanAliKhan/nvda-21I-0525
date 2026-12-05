@@ -1,0 +1,58 @@
+# Alert rules (thresholds are operational, the drift decision itself is frozen in policy.py).
+groups:
+  - name: nvda-data-and-drift
+    rules:
+      - alert: NVDADataValidationFailure
+        expr: increase(nvda_data_validation_failures_total[10m]) > 0
+        labels: {severity: warning, category: data-quality}
+        annotations:
+          summary: "Malformed market data received"
+          description: "{{ $value | humanize }} invalid bar(s) in the last 10 min. The agent rejects unsafe rows and abstains with INVALID_DATA when the as_of bar is affected."
+      - alert: NVDADriftDetected
+        expr: nvda_drift_detected == 1
+        labels: {severity: warning, category: drift}
+        annotations:
+          summary: "Data or performance drift detected"
+          description: "CUSUM statistic {{ with query \"nvda_drift_statistic\" }}{{ . | first | value | humanize }}{{ end }} vs threshold 6. Actionable alerts trigger automatic retraining (see agent_events.jsonl)."
+      - alert: NVDAModelCandidateRejected
+        expr: increase(nvda_model_retrains_total{outcome=~"rejected|failed|blocked"}[30m]) > 0
+        labels: {severity: info, category: lifecycle}
+        annotations:
+          summary: "Retraining did not deploy a new model ({{ $labels.outcome }})"
+          description: "The incumbent keeps serving. Gate details are in QUALITY_CHECK evidence."
+  - name: nvda-service
+    rules:
+      - alert: NVDAServiceDown
+        expr: up{job="nvda-app"} == 0
+        for: 1m
+        labels: {severity: critical, category: availability}
+        annotations:
+          summary: "NVDA service is not reachable by Prometheus"
+          description: "No scrape of app:8000/metrics for 1 minute."
+      - alert: NVDAModelNotReady
+        expr: nvda_agent_ready == 0
+        for: 3m
+        labels: {severity: critical, category: availability}
+        annotations:
+          summary: "No verified serving model"
+          description: "Predictions will abstain with MODEL_UNAVAILABLE until a model is loaded."
+      - alert: NVDASubmissionFailures
+        expr: increase(nvda_submission_failures_total[10m]) >= 3
+        labels: {severity: warning, category: submission}
+        annotations:
+          summary: "Prediction submissions are failing"
+          description: "{{ $value | humanize }} failed POST /v1/predictions attempts in 10 min."
+      - alert: NVDAEvidenceBacklog
+        expr: nvda_evidence_pending > 20
+        for: 5m
+        labels: {severity: warning, category: submission}
+        annotations:
+          summary: "Central evidence delivery is backing up"
+          description: "{{ $value }} agent-events not yet accepted by the central API."
+      - alert: NVDAPredictionLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(nvda_prediction_latency_seconds_bucket[15m]))) > 30
+        for: 5m
+        labels: {severity: warning, category: latency}
+        annotations:
+          summary: "Event processing p95 above 30 s"
+          description: "p95 latency {{ $value | humanize }} s; the event window is about 90 s."

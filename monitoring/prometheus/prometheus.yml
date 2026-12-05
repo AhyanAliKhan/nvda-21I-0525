@@ -1,0 +1,28 @@
+# Prometheus for the NVDA service. Scrapes the app every 5 s so a single replay event
+# (default window 90 s) is visible on the dashboard and can trigger an alert in time.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: nvda-21I-0525
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: nvda-app
+    scrape_interval: 5s
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
