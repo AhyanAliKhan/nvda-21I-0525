@@ -232,8 +232,10 @@ class Agent:
         self._set(training=True)
         t0 = time.time()
         old = self.manifest
-        data_version = (f"replay:{self.s.session_id}:{event_id}" if self.s.replay and event_id
-                        else trigger.get("data_version", "dev-csv"))
+        if self.s.replay and trigger.get("type") != "bootstrap":
+            data_version = f"replay:{self.s.session_id}:{event_id or 'warmup'}:through-{df['date'].iloc[-1]}"
+        else:
+            data_version = trigger.get("data_version", "dev-csv")
         try:
             out = train_and_gate(df, self.registry, data_sha, data_version, trigger=trigger,
                                  mlflow_uri=self.s.mlflow_tracking_uri)
@@ -312,8 +314,10 @@ class Agent:
             self.record("ERROR", "BOOTSTRAP_DATA_UNAVAILABLE", None, {"error": type(exc).__name__})
             return
         report = validate_bars(bars)
+        from nvda.train import dvc_label
         self._train(to_frame(report.valid), {"type": "bootstrap", "reason": "no serving model",
-                                             "data_version": "dev-csv"}, None, snapshot_sha256(bars))
+                                             "data_version": dvc_label(Path(self.s.dataset_path))},
+                    None, snapshot_sha256(bars))
 
     # ================================================================== decision tools
     def check_drift(self, df, event_id: str | None, auto_retrain: bool, data_sha: str | None) -> dict[str, Any]:

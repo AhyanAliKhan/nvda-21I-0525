@@ -25,6 +25,7 @@ COPY scripts/materialize_data.py scripts/
 COPY data/nvda.csv.dvc data/
 COPY dvc-storage/files dvc-storage/files
 RUN python scripts/materialize_data.py data/nvda.csv.dvc --storage dvc-storage --out /data/nvda.csv \
+    && cp data/nvda.csv.dvc /data/nvda.csv.dvc \
     && ln -s /data/nvda.csv data/nvda.csv \
     && rm -rf dvc-storage
 
