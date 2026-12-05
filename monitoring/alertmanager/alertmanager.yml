@@ -1,0 +1,24 @@
+# Alertmanager -> Slack. The webhook URL is NOT in this file: compose writes SLACK_WEBHOOK_URL
+# from the private .env into /alertmanager/slack_webhook_url when the container starts.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: slack
+  group_by: [alertname, severity]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 3h
+
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url_file: /alertmanager/slack_webhook_url
+        send_resolved: true
+        title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})'
+        text: |-
+          {{ range .Alerts }}*{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          category: `{{ .Labels.category }}`  started: {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          {{ end }}
+        footer: 'NVDA 21I-0525 | Prometheus -> Alertmanager'
