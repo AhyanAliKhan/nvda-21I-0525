@@ -21,6 +21,9 @@ services:
       BARS_LIMIT: ${BARS_LIMIT:-750}
       EVIDENCE_PATH: /evidence
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      # Operator console (GET /): key that authorizes remote-connection changes; empty = disabled
+      CONSOLE_ACCESS_KEY: ${CONSOLE_ACCESS_KEY:-}
+      REMOTE_ALLOW_PRIVATE: ${REMOTE_ALLOW_PRIVATE:-}
     ports:
       - "8000:8000"
     volumes:
