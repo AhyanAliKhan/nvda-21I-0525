@@ -145,3 +145,13 @@ against the mock server.
   recency weighting dropped (no gain); candidate set = LogReg C∈{0.001,0.003,0.01} + RF
   depth 3, chosen per run by walk-forward Brier. Gate tolerances sized to holdout noise.
   Results: nvda-v1 (data-v1) promoted, nvda-v2 (data-v2) promoted over nvda-v1.
+- 2026-12-05 — Task 4 done. Drift design changed after measuring it, see
+  `evidence/drift_calibration.md`. Planned PSI over 30 sessions alerted on almost every
+  undrifted development window and needed more than 10 drifted sessions to react.
+  Replaced with a two-sided CUSUM (k=1, h=6) on log|return|, log range and log volume
+  against the serving model's training regime: 10% null alert rate, volume ×3 caught
+  within 5 sessions 76% of the time. Matured-label performance and bias now use z-tests
+  rather than fixed margins. A mock replay found a gate bug: the incumbent was scored
+  in-sample. Fixed so the incumbent is compared only on rows it never saw. Abstention
+  policy: INVALID_DATA applies only when the as_of bar itself is unusable. Gaps earlier in
+  the lookback do not cause an abstention, so clean events stay covered.
