@@ -42,9 +42,29 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--until", default=None, help="inclusive last date (YYYY-MM-DD)")
     pr = sub.add_parser("profile", help="print snapshot profile as JSON")
     pr.add_argument("path")
+    m = sub.add_parser("manifest", help="record a DVC data version in the data manifest")
+    m.add_argument("path")
+    m.add_argument("--version", required=True, help="e.g. data-v1")
+    m.add_argument("--note", default="")
+    m.add_argument("--out", default="evidence/data_manifest.json")
     args = p.parse_args(argv)
 
-    if args.cmd == "build":
+    if args.cmd == "manifest":
+        entry = profile(args.path)
+        dvc_file = Path(str(args.path) + ".dvc")
+        if dvc_file.exists():
+            for line in dvc_file.read_text().splitlines():
+                if line.strip().startswith("- md5:"):
+                    entry["dvc_md5"] = line.split(":", 1)[1].strip()
+        entry.update({"version": args.version, "note": args.note, "dvc_file": str(dvc_file).replace("\\", "/")})
+        entry["validation"] = {k: entry["validation"][k] for k in ("valid_rows", "invalid_rows", "duplicate_dates")}
+        out = Path(args.out)
+        doc = json.loads(out.read_text()) if out.exists() else {"symbol": "NVDA", "versions": []}
+        doc["versions"] = [v for v in doc["versions"] if v["version"] != args.version] + [entry]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(doc, indent=2) + "\n")
+        print(json.dumps(entry, indent=2))
+    elif args.cmd == "build":
         df = extract_symbol(args.source, args.symbol, args.until)
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(args.out, index=False, lineterminator="\n")
