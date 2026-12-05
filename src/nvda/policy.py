@@ -28,21 +28,30 @@ GATE_MAX_BRIER_VS_INCUMBENT = 0.005 # holdout Brier <= incumbent holdout Brier +
 GATE_MAX_ABS_LOGIT = 3.0            # no holdout probability beyond ~[0.047, 0.953] (overconfidence)
 
 # --------------------------------------------------------------------------- drift / bias
-DRIFT_FEATURES = ("ret_1", "vol_20", "volume_z20", "range_pct")
-DRIFT_REFERENCE_WINDOW = 250  # sessions of the serving model's training data used as reference
-DRIFT_RECENT_WINDOW = 30      # most recent sessions compared against the reference
-DRIFT_MIN_RECENT = 20         # minimum valid recent sessions before a data-drift verdict
-PSI_BINS = 10
-PSI_THRESHOLD = 0.25          # PSI > 0.25 on any drift feature = significant shift
-# Performance / bias drift on MATURED labels only
-PERF_MIN_MATURED = 20         # matured predictions required for a performance verdict
+# Data drift: two-sided CUSUM on standardized daily signals (calibrated on the development
+# data, see evidence/drift_calibration.md). Recomputed from visible history every event, so it
+# is deterministic and survives restarts.
+DRIFT_SIGNALS = ("log_absret", "log_range", "log_volume")  # log|r|, log((H-L)/C), log1p(volume)
+DRIFT_REFERENCE_WINDOW = 120  # last sessions the serving model was trained on (its regime)
+DRIFT_MIN_REFERENCE = 60      # fewer visible reference rows -> rolling reference before recent window
+DRIFT_RECENT_WINDOW = 15      # most recent sessions accumulated by the CUSUM
+DRIFT_MIN_RECENT = 10         # minimum valid recent sessions before any data-drift verdict
+CUSUM_K = 1.0                 # allowance, in reference standard deviations
+CUSUM_H = 6.0                 # decision threshold on max(S+, S-) of any signal
+# Performance / bias drift on MATURED labels only (outcome known from a later valid close)
+PERF_MIN_MATURED = 15         # matured predictions required for a performance/bias verdict
 PERF_WINDOW = 30              # most recent matured predictions considered
-PERF_BRIER_MARGIN = 0.03      # model Brier worse than baseline Brier by > 0.03 -> drift
-BIAS_MAX_MEAN_ERROR = 0.20    # |mean(p - y)| above 0.20 on matured labels -> systematic bias
-# After a drift-triggered retrain, the same alert is not re-actioned for this many events
+PERF_Z = 2.33                 # paired one-sided z (model Brier - baseline Brier) > 2.33 (1%) -> drift
+BIAS_Z = 2.58                 # two-sided calibration-in-the-large z on mean(p - y) > 2.58 (1%) -> bias
+# A detected alert is actionable only if no retrain was requested in the last N processed events
 RETRAIN_COOLDOWN_EVENTS = 5
 
 # --------------------------------------------------------------------------- serving
-# Minimum valid sessions needed to compute the latest feature row (features.MIN_HISTORY)
-# plus the requirement that the as_of bar itself is valid; otherwise abstain.
-MAX_RECENT_INVALID_FOR_PREDICTION = 0  # any invalid bar in the last 21 sessions -> INVALID_DATA
+# Abstention policy (no abstention for ordinary uncertainty):
+#   INVALID_DATA      the as_of bar is missing/invalid/duplicated in the authoritative snapshot
+#   INSUFFICIENT_DATA fewer than features.MIN_HISTORY consecutive valid sessions to build features
+#   MODEL_UNAVAILABLE no serving model passes its hash check (after fallback)
+#   DRIFT_UNSAFE      a feature lies > DRIFT_UNSAFE_MAX_Z reference std devs from the reference
+#                     mean: far outside anything the model was fitted on (e.g. a unit/scale error
+#                     that still passes OHLC checks). A real +30% NVDA day is about 12 sd.
+DRIFT_UNSAFE_MAX_Z = 20.0
