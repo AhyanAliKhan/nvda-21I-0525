@@ -1,0 +1,135 @@
+{
+ "sum by (status) (nvda_predictions_total)": [
+  {
+   "metric": {
+    "status": "PREDICTED"
+   },
+   "value": "28"
+  },
+  {
+   "metric": {
+    "status": "ABSTAINED"
+   },
+   "value": "2"
+  }
+ ],
+ "nvda_data_validation_failures_total": [
+  {
+   "metric": {
+    "__name__": "nvda_data_validation_failures_total",
+    "instance": "app:8000",
+    "job": "nvda-app"
+   },
+   "value": "2"
+  }
+ ],
+ "nvda_drift_detected": [
+  {
+   "metric": {
+    "__name__": "nvda_drift_detected",
+    "instance": "app:8000",
+    "job": "nvda-app"
+   },
+   "value": "1"
+  }
+ ],
+ "nvda_drift_statistic": [
+  {
+   "metric": {
+    "__name__": "nvda_drift_statistic",
+    "instance": "app:8000",
+    "job": "nvda-app"
+   },
+   "value": "7.6263"
+  }
+ ],
+ "sum by (outcome) (nvda_model_retrains_total)": [
+  {
+   "metric": {
+    "outcome": "promoted"
+   },
+   "value": "4"
+  },
+  {
+   "metric": {
+    "outcome": "rejected"
+   },
+   "value": "0"
+  },
+  {
+   "metric": {
+    "outcome": "failed"
+   },
+   "value": "0"
+  },
+  {
+   "metric": {
+    "outcome": "blocked"
+   },
+   "value": "0"
+  }
+ ],
+ "histogram_quantile(0.95, sum by (le) (rate(nvda_prediction_latency_seconds_bucket[10m])))": [
+  {
+   "metric": {},
+   "value": "1.876923076923077"
+  }
+ ],
+ "nvda_model_info": [
+  {
+   "metric": {
+    "__name__": "nvda_model_info",
+    "instance": "app:8000",
+    "job": "nvda-app",
+    "model_version": "nvda-v6"
+   },
+   "value": "1"
+  }
+ ],
+ "nvda_evidence_pending": [
+  {
+   "metric": {
+    "__name__": "nvda_evidence_pending",
+    "instance": "app:8000",
+    "job": "nvda-app"
+   },
+   "value": "0"
+  }
+ ],
+ "up{job=\"nvda-app\"}": [
+  {
+   "metric": {
+    "__name__": "up",
+    "instance": "app:8000",
+    "job": "nvda-app"
+   },
+   "value": "1"
+  }
+ ],
+ "ALERTS{alertstate=\"firing\"}": [
+  {
+   "metric": {
+    "__name__": "ALERTS",
+    "alertname": "NVDADataValidationFailure",
+    "alertstate": "firing",
+    "category": "data-quality",
+    "instance": "app:8000",
+    "job": "nvda-app",
+    "severity": "warning"
+   },
+   "value": "1"
+  },
+  {
+   "metric": {
+    "__name__": "ALERTS",
+    "alertname": "NVDADriftDetected",
+    "alertstate": "firing",
+    "category": "drift",
+    "instance": "app:8000",
+    "job": "nvda-app",
+    "severity": "warning"
+   },
+   "value": "1"
+  }
+ ]
+}
