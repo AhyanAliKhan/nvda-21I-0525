@@ -125,7 +125,10 @@ def performance_drift(matured: list[dict[str, Any]]) -> dict[str, Any]:
                        "baseline_brier": round(float(np.mean((b - y) ** 2)), 6)}
     d = (p - y) ** 2 - (b - y) ** 2                       # >0 = model worse than baseline
     se_d = float(d.std(ddof=1) / math.sqrt(n)) if n > 1 else float("inf")
-    perf_z = float(d.mean() / se_d) if se_d > 0 else 0.0
+    if se_d > 0:
+        perf_z = float(d.mean() / se_d)
+    else:  # identical loss gap on every event: any nonzero gap is certain, not "no evidence"
+        perf_z = 0.0 if d.mean() == 0 else math.copysign(1e6, float(d.mean()))
     err = p - y
     se_e = math.sqrt(float(np.mean(p * (1 - p))) / n)
     bias_z = float(err.mean() / se_e) if se_e > 0 else 0.0
