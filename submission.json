@@ -1,0 +1,17 @@
+{
+  "roll_no": "21I-0525",
+  "repo_url": "https://github.com/AhyanAliKhan/nvda-21I-0525",
+  "challenge_path": "challenge.md",
+  "plan_path": "PLAN.md",
+  "decisions_path": "DECISIONS.md",
+  "compose_path": "compose.yaml",
+  "test_command": "make test",
+  "train_command": "make train",
+  "evidence_path": "evidence/",
+  "prompt_log_path": "prompts.jsonl",
+  "model_manifest_path": "evidence/model_manifest.json",
+  "data_manifest_path": "evidence/data_manifest.json",
+  "ci_workflow_path": ".github/workflows/ci.yml",
+  "image": "ghcr.io/ahyanalikhan/nvda-21i-0525",
+  "deployment_evidence_path": "evidence/aws_deployment.md"
+}
