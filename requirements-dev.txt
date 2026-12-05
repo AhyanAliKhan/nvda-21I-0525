@@ -2,3 +2,5 @@
 pytest==8.3.5
 httpx==0.28.1
 dvc==3.59.2
+# dvc 3.59 imports pathspec internals removed in pathspec>=0.13 (ImportError _DIR_MARK)
+pathspec==0.12.1
