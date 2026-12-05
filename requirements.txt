@@ -1,0 +1,11 @@
+# Runtime dependencies (CPU only, no GPU, no paid LLM keys)
+numpy==2.2.6
+pandas==2.2.3
+scikit-learn==1.6.1
+joblib==1.4.2
+fastapi==0.115.12
+uvicorn==0.34.3
+pydantic==2.11.5
+prometheus-client==0.22.1
+requests==2.32.3
+mlflow-skinny==2.22.0

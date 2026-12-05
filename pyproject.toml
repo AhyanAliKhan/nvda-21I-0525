@@ -1,0 +1,13 @@
+[project]
+name = "nvda"
+version = "0.1.0"
+description = "NVDA Market Intelligence - self-operating MLOps prediction service (21I-0525)"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
