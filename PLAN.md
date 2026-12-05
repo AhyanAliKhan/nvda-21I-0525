@@ -159,3 +159,8 @@ against the mock server.
   per-app registry (keeps tests independent) with label values pre-initialized and the
   accepted-prediction counter re-seeded from durable state after restarts. Matured Brier is
   now reported from the first matured label (seen null in an API replay with 8 matured).
+- 2026-12-05 — Task 6 done. 72 pytest tests, about 65 s, on deterministic synthetic data, so they
+  do not depend on the DVC pull. Candidate rejection is demonstrated with a deliberately broken
+  (overconfident) training run. The tests found a real bug: the paired Brier z-test returned 0
+  on a zero-variance loss gap. `make train` now trains on visible replay history in replay
+  mode, and the agent reloads any model promoted outside its process.
