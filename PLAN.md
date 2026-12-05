@@ -107,7 +107,7 @@ against the mock server.
 - `make test`, `make train` (also runnable inside the container).
 - GitHub Actions: tests + image build on every push; publish versioned image to GHCR on
   main using the built-in `GITHUB_TOKEN` (no registry secrets in source).
-- Deployment: AWS EC2 (t3.medium, ap-southeast-2) running the same Compose stack.
+- Deployment: AWS EC2 (m7i-flex.large, ap-southeast-2) running the same Compose stack. t3.medium was planned, but the project's free plan does not allow it.
 
 ## 11. Task order (each task = several small commits)
 
@@ -175,3 +175,11 @@ against the mock server.
   `ghcr.io/ahyanalikhan/nvda-21i-0525` with `sha-*`, `latest` and semver tags through
   `GITHUB_TOKEN`. The package is public. The first run warned about the Node 20 runtime, so the
   actions were moved to their Node 24 majors; the second run had no warnings.
+- 2026-12-05 — Task 9 done. Deployed on EC2 in ap-southeast-2. The free plan rejected t3.medium,
+  so the instance is m7i-flex.large (free-plan eligible, 2 vCPU, 8 GB). It requires IMDSv2,
+  has an encrypted gp3 volume, and accepts inbound traffic on 22, 8000 and 3000 from the
+  owner only. It runs the CI-published image `sha-43ebf04` from GHCR with the same compose
+  file; the private `.env` was copied over SSH. Checked: endpoints reachable from outside,
+  `make test` (72 passed) and `make train` (promoted) on the host, Prometheus targets up,
+  and a Slack alert delivered from EC2. The owner's rotating public IP is handled with
+  `deploy/aws/allow_my_ip.ps1`.
